@@ -1,8 +1,8 @@
 # SOFTT Green AI experiments
 
-Reproducible research for **Accuracy Budgets and Routing Overhead in Green Edge AI for Environmental Sensor Networks** by Abeer Saleh Alshammari.
+Reproducible research for **Accuracy Budgets and Routing Overhead in Green Edge AI for Environmental Sensor Networks** by Abeer Saleh Alshammari and Ahmed Khalid Zaalan.
 
-**Status: initial experimental research draft, not submitted or accepted.** The contribution and methodology require author review. This project is separate from FedTRA and Turbo-NAFS.
+**Status:** accepted to ICAIIC 2027; the camera-ready version is in preparation.
 
 ## Run the experiment
 
@@ -67,14 +67,10 @@ Errors are in µg/m³. Times are CPU batch measurements for the entire test set,
 - `results/run.log`: original execution output.
 - `results/test_predictions_sample.csv`: first 100 saved predictions for easy inspection; **not used to recompute pooled metrics**.
 - `experiment.py` regenerates the full 118,868-row `results/test_predictions.csv.gz` locally. Its checksum is recorded in `results/full_predictions_manifest.json`.
-- `build_paper.py`, `manuscript_content.json`, `SOFTT_Green_AI.tex`: draft-generation source and manuscript text.
-- `IEEEtran.cls` is required for PDF compilation; install the IEEEtran package through your TeX distribution (or use Overleaf).
-- `Claude_Review_Prompt.txt`: detailed independent methods/reference QA instructions.
+- `make_figures.py`: regenerates the paper figures from the saved results.
 
-Generate the editable draft and plots with `python build_paper.py`; compile `SOFTT_Green_AI.tex` twice with `pdflatex`. The paper-building script embeds original-run narrative numbers. **After rerunning experiments, revise every affected narrative value and derived comparison before regenerating a revised paper.** Do not silently mix timings from different hosts.
+Run `python make_figures.py` to redraw the figures. Do not mix timings from different hosts.
 
-## QA status and limitations
+## Limitations
 
-Saved full predictions were checked against every reported pooled MAE and RMSE. The four-page A4 IEEE PDF and editable Word review copy were visually inspected; PDF fonts were checked for embedding. Conference submission, PDF eXpress validation, similarity checking, and independent peer review have not been performed. Only one dataset and one primary chronological split were used. The gate-first implementation, stronger learned gates, additional rolling origins, and hardware power measurement remain untested.
-
-ChatGPT with Codex assisted with experimental code, plotting, and drafting. Claude has not yet reviewed this version. AI assistance and author responsibility must be disclosed accurately in any submitted manuscript. References must be independently checked before submission. There is no guarantee of acceptance.
+Saved full predictions were checked against every reported pooled MAE and RMSE. Only one dataset and one primary chronological split were used. The gate-first implementation, stronger learned gates, additional rolling origins, and hardware power measurement remain untested.
