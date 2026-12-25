@@ -16,6 +16,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python download_data.py
 python experiment.py
+python tune_boosting.py
+python revision_experiments.py
 ```
 
 The download script fetches the original public archive, verifies SHA-256, and stores it as `data/beijing.zip`. No credentials or Kaggle account are required. Data are not included in Git to avoid duplicating the upstream archive.
@@ -43,34 +45,49 @@ Models: persistence; median-imputed/scaled ridge; histogram gradient boosting; a
 
 Controls include 30 random-routing seeds matched to realized test invocation probability, station-level metrics, and 2,000 paired daily-cluster bootstrap resamples. Random gates are descriptive controls, not independent model-training replications. The test set has already been inspected; changes inspired by its results require transparent exploratory labeling.
 
-## Original measured results
+## Results of the revised paper
 
-| Policy | Test MAE | Test RMSE | Heavy evaluations | Median batch ms |
-|---|---:|---:|---:|---:|
-| Persistence | 10.07169 | 20.04812 | 0% | 0.57 |
-| Ridge | 10.23332 | 19.15266 | 0% | 44.69 |
-| Always boosting | 9.74849 | 20.13070 | 100% | 664.03 |
-| Cascade with 2% validation allowance | 9.90215 | 20.16604 | 82.78% | 689.98 |
+| Policy | Test MAE | Test RMSE | Larger-model calls | Median batch ms | Mean single-record ms |
+|---|---:|---:|---:|---:|---:|
+| Persistence | 10.072 | 20.048 | 0% | 0.1 | 0.003 |
+| Ridge | 10.233 | 19.153 | 0% | 55.6 | 0.379 |
+| Boosting | 9.748 | 20.131 | 100% | 553.6 | 1.015 |
+| Tuned boosting | 9.302 | 18.800 | 100% | 1410.9 | 2.490 |
+| Ridge-boosting gate, 2% (wrapper) | 9.902 | 20.166 | 82.8% | 559.0 | 1.275 |
+| Ridge-boosting gate, 2% (gate-first) | 9.902 | 20.166 | 82.8% | 482.2 | 1.006 |
+| Persistence-tuned gate, 2% | 9.460 | 18.929 | 49.0% | 703.8 | 1.297 |
+| Persistence-tuned gate, 5% | 9.741 | 19.264 | 11.3% | 164.9 | 0.290 |
 
-Errors are in µg/m³. Times are CPU batch measurements for the entire test set, not per-message edge-device latency. Shared-host variability limits small timing comparisons. Timings exclude feature construction, loading, transmission, and training. Persistence timing includes array extraction.
+Errors are in µg/m³. Times are from one CPU host with one thread; they are not edge-device latency.
 
-**The cascade avoids 17.22% of heavy evaluations but has no observed median throughput gain.** Its allocation also underperforms matched-rate random routing on MAE. With a 5% validation allowance, the selected policy is ridge alone: 14.86× faster standalone batch inference and 4.97% higher test MAE than boosting, with lower RMSE. Negative findings are retained.
+- **Persistence replaces ridge** at the 5% allowance once it is a candidate.
+- **Ridge-boosting routing gains little:** 17.2% of calls are avoided, batch time changes little, and random routing is more accurate.
+- **Persistence-tuned routing works:** the 2% gate avoids 51% of calls, halves batch time, raises test MAE by 1.7%, and beats random routing.
 
-**No physical energy or carbon measurement was performed.** The manuscript's energy model is an explicit sensitivity analysis. Avoided evaluations and faster runtime must not be relabeled as measured joule or carbon savings. No B5G radio or live network was evaluated.
+### Timing correction
+
+`experiment.py` passes boosting a column-major array but passes the cascade a row-major subset, on which the same predictor is markedly slower. The batch times in `results/metrics.csv` and `results/run.log` come from that script and are kept as the original record. They should not be used to compare the cascade with boosting. `revision_experiments.py` gives every policy the same layout; its times are in `results/revision.json`.
+
+The revision analyses were added after the test set had been inspected. Their selection used only 2013-2015 data, but they should be read as exploratory.
+
+**No physical energy or carbon measurement was performed.** The energy model is an analytical sensitivity analysis. No radio link or live network was evaluated.
 
 ## Files and reproduction outputs
 
-- `experiment.py`: complete executed training, validation, inference timing, controls, and uncertainty analysis.
+- `experiment.py`: original benchmark; complete executed training, validation, inference timing, controls, and uncertainty analysis.
 - `download_data.py`: checksum-verified UCI download.
 - `results/metrics.csv`, `station_metrics.csv`, `validation_sweep.csv`: original tabular outputs.
 - `results/metadata.json`, `numerical_versions.json`: dataset checksum, model/split details, bootstrap intervals, and numerical environment.
 - `results/run.log`: original execution output.
 - `results/test_predictions_sample.csv`: first 100 saved predictions for easy inspection; **not used to recompute pooled metrics**.
 - `experiment.py` regenerates the full 118,868-row `results/test_predictions.csv.gz` locally. Its checksum is recorded in `results/full_predictions_manifest.json`.
+- `tune_boosting.py`: selects the tuned boosting model using 2013-2014 data only; output in `results/tune_boosting.csv`.
+- `revision_experiments.py`: persistence as a candidate, tuned model, layout-matched and gate-first timing, single-record latency, threshold stability, and tail error; output in `results/revision.json`.
+- `revision_common.py`: shared data preparation for the two scripts above.
 - `make_figures.py`: regenerates the paper figures from the saved results.
 
 Run `python make_figures.py` to redraw the figures. Do not mix timings from different hosts.
 
 ## Limitations
 
-Saved full predictions were checked against every reported pooled MAE and RMSE. Only one dataset and one primary chronological split were used. The gate-first implementation, stronger learned gates, additional rolling origins, and hardware power measurement remain untested.
+Saved full predictions were checked against every reported pooled MAE and RMSE. Only one dataset and one primary chronological split were used. Learned gates, additional rolling origins, edge devices, and hardware power measurement remain untested.
